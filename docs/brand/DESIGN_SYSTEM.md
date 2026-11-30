@@ -100,7 +100,8 @@ Coach Chalk 如需深色模式，直接使用 `night-*` 作为深色面板色，
   - `2d`：手机/平板/低配/省流量/无 WebGL → `CourtScene` 2D canvas（无第三方库）。
   - `static`：减少动态 → 静态一帧。
 - 运行时降级：渲染循环只在 Hero 可见且标签页可见时运行；像素比上限 1.75，连续 90 帧均值 >30ms 降到 1，再 >40ms 切换到 2D；WebGL 上下文丢失或报错也切换到 2D。
-- 图片：全部 webp、显式宽高（防布局偏移）、首屏以外 `loading="lazy"`；Hero 抠图 62 KB，仅首页 preload。
+- 图片：全部 webp、显式宽高（防布局偏移）、首屏以外 `loading="lazy"`。
+- Hero 运动员：真实照片经 Real-ESRGAN x4plus 超分 + BiRefNet 抠图（不用生成式模型重画人物），1x 58 KB / 2x 131 KB 通过 `srcset` 选择，仅首页 preload。`3d` 档位额外加载 6 KB 深度图（Depth Anything V2），由 `AthleteDepth` 以 WebGL 做指针驱动的 2.5D 视差和青柠轮廓光，只在指针移动时渲染；其他档位只显示图片。
 - 字体：Google Fonts `display=swap`，只加载用到的字重。
 
 ## 7. 响应式

@@ -1,14 +1,20 @@
-import React, { useRef } from 'react';
+import React, { Suspense, lazy, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from './Icon';
 import HeroStage from './HeroStage';
 import useParallax from './useParallax';
+import { sceneTier } from './useMotionPrefs';
 import { credentials, profile } from '../data/site';
 import './HeroSection.css';
+
+const AthleteDepth = lazy(() => import('./AthleteDepth'));
 
 function HeroSection() {
   const ref = useRef(null);
   useParallax(ref);
+  // Depth parallax only where the 3D court runs (capable desktops)
+  const [depth] = useState(() => typeof window !== 'undefined' && sceneTier() === '3d');
+  const [glReady, setGlReady] = useState(false);
 
   return (
     <section ref={ref} className="hero section--stage" aria-labelledby="hero-title">
@@ -19,24 +25,29 @@ function HeroSection() {
       </div>
 
       <div className="hero__inner container">
-        <div className="hero__figure" aria-hidden="true">
+        <div className={`hero__figure${glReady ? ' hero__figure--gl' : ''}`} aria-hidden="true">
           <span className="hero__halo" />
           <img
             className="hero__athlete"
             src="/media/athlete-cutout.webp"
-            width="596"
-            height="1086"
+            srcSet="/media/athlete-cutout.webp 542w, /media/athlete-cutout@2x.webp 1084w"
+            sizes="(min-width: 960px) 420px, 230px"
+            width="542"
+            height="1024"
             alt=""
             fetchpriority="high"
             decoding="async"
           />
-          <span className="hero__badge">
-            <Icon name="trophy" size={18} />
-            <span>
-              <strong>National Champion</strong>
-              <small>CCAA Men's Singles · 2023</small>
-            </span>
-          </span>
+          {depth && (
+            <Suspense fallback={null}>
+              <AthleteDepth
+                className="hero__athlete hero__athlete--gl"
+                src={window.devicePixelRatio > 1.4 ? '/media/athlete-cutout@2x.webp' : '/media/athlete-cutout.webp'}
+                depth="/media/athlete-depth.webp"
+                onReady={setGlReady}
+              />
+            </Suspense>
+          )}
         </div>
 
         <div className="hero__copy">
