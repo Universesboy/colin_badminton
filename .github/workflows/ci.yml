@@ -1,0 +1,23 @@
+# Builds every pull request the same way the Pages deploy does, so a broken build is caught before
+# it reaches main (every push to main deploys colinbadminton.com).
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Build
+        # Same as the deploy: CI=true would turn the existing lint warnings into build errors
+        run: CI=false npm run build
