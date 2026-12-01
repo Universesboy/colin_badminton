@@ -1,0 +1,89 @@
+# 敏感路径门禁：PR 改到 .github/sensitive-paths.txt 里的路径时，加 needs-colin 标签并让检查失败，
+# 直到 Colin 加上 colin-ok 标签。之后再有新提交会自动撤掉 colin-ok，需要重新确认。
+# 为什么不用 CODEOWNERS + 分支保护：私有仓库在 GitHub Free 上用不了分支保护，且 PR 作者就是 Colin 本人，
+# GitHub 不允许作者批准自己的 PR。这是可见的软门禁：红叉不会阻止手动合并，作用是让人和 Agent 都不会漏看。
+name: Sensitive paths
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: sensitive-paths-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check changed files against .github/sensitive-paths.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          ACTION: ${{ github.event.action }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        shell: python3 {0}
+        run: |
+          import fnmatch, json, os, subprocess, sys
+
+          def sh(*args):
+              return subprocess.run(args, capture_output=True, text=True)
+
+          base, head, pr = os.environ["BASE"], os.environ["HEAD"], os.environ["PR"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          # 清单从基准分支读，PR 不能顺手把自己要改的路径从清单里删掉；第一次引入清单时才读 PR 里的版本
+          src = sh("git", "show", f"{base}:.github/sensitive-paths.txt")
+          text = src.stdout if src.returncode == 0 else open(".github/sensitive-paths.txt", encoding="utf-8").read()
+          patterns = [l.split("#")[0].strip() for l in text.splitlines()]
+          patterns = [p for p in patterns if p]
+
+          def match(path, pat):
+              return path.startswith(pat) if pat.endswith("/") else fnmatch.fnmatch(path, pat)
+
+          files = [f for f in sh("git", "diff", "-z", "--name-only", f"{base}...{head}").stdout.split("\0") if f]
+          hits = sorted({f for f in files if any(match(f, p) for p in patterns)})
+          labels = set(json.loads(os.environ["LABELS"]))
+
+          def gh_or_fail(*args):
+              out = sh("gh", "api", *args)
+              if out.returncode != 0:
+                  print(f"::error::gh api {' '.join(args)} 失败：{out.stderr.strip()}")
+                  sys.exit(1)
+
+          def add_label(name):
+              gh_or_fail("-X", "POST", f"repos/{repo}/issues/{pr}/labels", "-f", f"labels[]={name}")
+
+          def remove_label(name):
+              gh_or_fail("-X", "DELETE", f"repos/{repo}/issues/{pr}/labels/{name}")
+
+          summary = open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8")
+          if not hits:
+              if "needs-colin" in labels:
+                  remove_label("needs-colin")
+              summary.write("没有改到敏感路径。\n")
+              sys.exit(0)
+
+          if "needs-colin" not in labels:
+              add_label("needs-colin")
+          if os.environ["ACTION"] == "synchronize" and "colin-ok" in labels:
+              remove_label("colin-ok")
+              labels.discard("colin-ok")
+
+          summary.write("## 改到了敏感路径，需要 Colin 确认\n\n" + "\n".join(f"- `{f}`" for f in hits) + "\n")
+          if "colin-ok" in labels:
+              summary.write("\n已有 colin-ok，放行。\n")
+              sys.exit(0)
+          summary.write("\n确认后给 PR 加 `colin-ok` 标签即可变绿；之后再有新提交会自动撤掉，需要重新确认。\n")
+          print("::error::改到了敏感路径，等 Colin 加 colin-ok：" + ", ".join(hits))
+          sys.exit(1)

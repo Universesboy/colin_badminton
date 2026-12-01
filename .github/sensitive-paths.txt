@@ -1,0 +1,13 @@
+# 敏感路径：PR 改到这些路径时，sensitive-paths 检查会加 needs-colin 标签并失败，等 Colin 加 colin-ok。
+# 写法：以 / 结尾 = 整个目录；其余按 fnmatch（* 可跨目录）。从基准分支读取，改本文件本身也算敏感改动。
+# 注意：合并到 main 就会自动部署 colinbadminton.com。
+
+# 域名与部署
+CNAME                          # 自定义域名
+public/CNAME                   # 构建产物里的自定义域名
+scripts/route-pages.js         # 构建后生成各页面入口和 404
+.github/workflows/             # Pages 部署、每日视频数据、CI
+.github/sensitive-paths.txt    # 本清单
+
+# 用到 API 密钥并自动提交到 main 的脚本
+scripts/update-video-stats.mjs # YouTube 数据（YT_API_KEY）
