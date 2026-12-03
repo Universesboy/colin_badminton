@@ -17,7 +17,7 @@ PR 描述用 `.github/pull_request_template.md`，「审查记录」里那一行
 
 ## 合并后跟进（确认上线）
 
-PR 合并不等于上线（经验库 EXP-0050）。你开的 PR 由你跟到上线：
+PR 合并不等于上线（经验库 EXP-0051）。你开的 PR 由你跟到上线：
 1. 开 PR 后订阅它的动态；CI 失败、冲突自己修；带 needs-colin 的告诉 Colin 在等他做什么。
 2. 合并后 30 分钟内确认上线：运行 `python ../experience-hub/tools/ship_watch.py --repo colin_badminton --no-branches`（没有 `../experience-hub` 就先 clone），要看到一次成功的部署 run 包含合并提交。合并到 main 会自动跑「Deploy static content to Pages」，等它跑完。
 3. 部署后打开 https://colinbadminton.com 冒烟；能测的改动实际点一遍。
