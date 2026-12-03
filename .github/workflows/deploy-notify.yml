@@ -1,0 +1,174 @@
+name: Tell Colin the result
+# Called as the last job of Deploy, Roll back, Restore database and Sync secrets. Colin gets one plain-Chinese note on
+# his phone:
+# what went live, or what failed and the one step to fix it. No secret and no Claude thread watching is needed:
+# a comment that @mentions the repo owner (Universesboy) is a "direct mention", which the GitHub app pushes to the phone and GitHub
+# also emails (Settings → Notifications → @mentions). GitHub's own "workflow run" notifications go only to whoever
+# started the run, and a colin-ok deploy is started by the workflow token, so they would never reach Colin.
+#
+# Where the note goes: on each PR this deploy put live (every merged PR since the last successful Deploy, so a deploy
+# that also carries an earlier, superseded merge names both). When there is no PR (a manual re-run, a rollback, a
+# restore), on one open issue "上线通知" that this workflow keeps. A Deploy run cancelled while waiting never runs
+# this; the newer run that replaced it reports and includes the same merges.
+#
+# A reusable workflow (not workflow_run) so it runs inside the same run: workflow_run may not fire for a Deploy that
+# the colin-ok workflow started with the workflow token. PR titles reach the comment only through gh/jq arguments,
+# never through ${{ }} in a script, so a title can't run as shell.
+# Portable: copy this file as-is to another repo; callers pass site (and deploy_workflow if it isn't deploy.yml).
+on:
+  workflow_call:
+    inputs:
+      result:
+        description: "success or failure of the caller's work"
+        required: true
+        type: string
+      site:
+        description: "The live site, shown in the note"
+        required: false
+        type: string
+        default: https://athlete.coachchalk.com
+      deploy_workflow:
+        description: "The deploy workflow's file name, used to find the last successful deploy"
+        required: false
+        type: string
+        default: deploy.yml
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      R: ${{ github.repository }}
+      WORKFLOW: ${{ github.workflow }}
+      RESULT: ${{ inputs.result }}
+      RUN_ID: ${{ github.run_id }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      SHA: ${{ github.sha }}
+      SITE: ${{ inputs.site }}
+      DEPLOY_WORKFLOW: ${{ inputs.deploy_workflow }}
+      WHO: "@${{ github.repository_owner }}"
+    steps:
+      # A notification problem must never turn a good deploy red (ship checks read the run's result).
+      - name: Work out what shipped
+        id: what
+        continue-on-error: true
+        run: |
+          short=${SHA::7}
+          when=$(TZ=America/Edmonton date '+%-m月%-d日 %H:%M')
+          echo "short=$short" >> "$GITHUB_OUTPUT"
+          echo "when=$when" >> "$GITHUB_OUTPUT"
+
+          # The step that failed, in words Colin can act on.
+          hint=""
+          if [ "$RESULT" != "success" ]; then
+            step=$(gh api "repos/$R/actions/runs/$RUN_ID/jobs?per_page=100" \
+              --jq '[.jobs[].steps[]? | select(.conclusion == "failure") | .name][0] // ""')
+            case "$step" in
+              "Check the Cloudflare token is set") hint="仓库缺 Cloudflare 密钥（CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID），只有你能补，见 docs/DEPLOY.md 第 2 步。" ;;
+              "Apply migrations") hint="数据库迁移失败，旧代码还在运行。迁移前的备份书签在运行摘要里，需要时用 Restore database 恢复。" ;;
+              "Check the confirmation word") hint="确认词没填对，什么都没做，数据库没动。" ;;
+              "Back up the database before migrating") hint="迁移前备份失败，所以没有迁移、也没有部署，线上没变。" ;;
+              "Deploy") hint="代码部署这一步失败；如果这次有迁移，迁移已经执行，旧代码在跑。" ;;
+              "npm test"|"npm run typecheck"|"npm run build:web"|"Run npm test"|"Run npm run typecheck"|"Run npm run build:web") hint="上线前的检查没通过（$step），线上没变。" ;;
+              "") hint="" ;;
+              *) hint="卡在「$step」。" ;;
+            esac
+          fi
+          echo "hint=$hint" >> "$GITHUB_OUTPUT"
+
+          # Merged PRs in this deploy: commits since the last successful Deploy (or just this commit).
+          : > "$RUNNER_TEMP/prs.tsv"
+          if [ "$WORKFLOW" = "Deploy" ]; then
+            prev=$(gh api "repos/$R/actions/workflows/$DEPLOY_WORKFLOW/runs?branch=main&status=success&per_page=20" \
+              --jq "[.workflow_runs[] | select(.id != $RUN_ID)][0].head_sha // \"\"")
+            shas="$SHA"
+            # Same commit as the last good deploy (a manual re-run): nothing new, so no PR gets pinged again.
+            if [ "$prev" = "$SHA" ]; then shas=""; fi
+            if [ -n "$prev" ] && [ "$prev" != "$SHA" ]; then
+              # Only commits after the last good deploy. Not ahead of it (re-running an older run): nothing new.
+              status=$(gh api "repos/$R/compare/$prev...$SHA" --jq .status 2>/dev/null || echo unknown)
+              if [ "$status" = "ahead" ]; then
+                shas=$(gh api "repos/$R/compare/$prev...$SHA?per_page=250" --jq '.commits[].sha')
+              elif [ "$status" != "unknown" ]; then
+                shas=""
+              fi
+            fi
+            for c in $shas; do
+              gh api "repos/$R/commits/$c/pulls" --jq '.[] | select(.merged_at != null) | "\(.number)\t\(.title | gsub("[\t\n\r]"; " "))"' \
+                >> "$RUNNER_TEMP/prs.tsv" || true
+            done
+            sort -u -n -k1,1 "$RUNNER_TEMP/prs.tsv" -o "$RUNNER_TEMP/prs.tsv"
+          fi
+          echo "Found PRs:"; cat "$RUNNER_TEMP/prs.tsv"
+
+      - name: Tell Colin
+        continue-on-error: true
+        env:
+          SHORT: ${{ steps.what.outputs.short }}
+          WHEN: ${{ steps.what.outputs.when }}
+          HINT: ${{ steps.what.outputs.hint }}
+        run: |
+          list=$(awk -F'\t' '{ printf "- #%s %s\n", $1, $2 }' "$RUNNER_TEMP/prs.tsv")
+          count=$(wc -l < "$RUNNER_TEMP/prs.tsv" | tr -d ' ')
+
+          case "$WORKFLOW:$RESULT" in
+            Deploy:success)
+              head="✅ 已上线（$WHEN，提交 $SHORT）。打开 $SITE 就是新版本。"
+              ;;
+            Deploy:*)
+              head="❌ 上线失败（$WHEN，提交 $SHORT），线上还是上一版。$HINT 修好后：Actions → Deploy → Run workflow。"
+              ;;
+            "Roll back:success") head="↩️ 已回滚到上一版代码（$WHEN）。数据库没动。" ;;
+            "Roll back:"*) head="❌ 回滚失败（$WHEN）。$HINT" ;;
+            "Restore database:success") head="🗄️ 数据库已恢复到指定的时间点（$WHEN）。" ;;
+            "Restore database:"*) head="❌ 数据库恢复失败（$WHEN）。$HINT" ;;
+            "Sync secrets:success") head="🔑 已把 GitHub 里的密钥同步到线上（$WHEN）。" ;;
+            "Sync secrets:"*) head="❌ 密钥同步失败（$WHEN），线上密钥没变。$HINT" ;;
+            *:success) head="✅ $WORKFLOW 成功（$WHEN，提交 $SHORT）。" ;;
+            *) head="❌ $WORKFLOW 失败（$WHEN，提交 $SHORT）。$HINT" ;;
+          esac
+
+          body_for() {  # $1 = extra line about the PRs
+            if [ -n "$1" ]; then
+              printf '%s %s\n\n%s\n\n运行记录：%s\n' "$WHO" "$head" "$1" "$RUN_URL"
+            else
+              printf '%s %s\n\n运行记录：%s\n' "$WHO" "$head" "$RUN_URL"
+            fi
+          }
+
+          if [ "$count" -gt 0 ]; then
+            if [ "$count" -gt 1 ]; then
+              extra=$(printf '这次一起上线的 %s 个 PR：\n%s' "$count" "$list")
+              if [ "$RESULT" != "success" ]; then extra=$(printf '这次没上线的 %s 个 PR：\n%s' "$count" "$list"); fi
+            else
+              extra=""
+            fi
+            # One note per PR, so each PR records its own result; Colin gets one push per PR.
+            while IFS=$'\t' read -r num title; do
+              this=$(printf '「%s」(#%s)' "$title" "$num")
+              if [ -n "$extra" ]; then this=$(printf '%s\n\n%s' "$this" "$extra"); fi
+              body=$(body_for "$this")
+              gh api "repos/$R/issues/$num/comments" -f body="$body" >/dev/null \
+                || echo "::warning::Could not comment on #$num"
+            done < "$RUNNER_TEMP/prs.tsv"
+          else
+            # No PR (manual re-run, rollback, restore): one standing issue keeps the history.
+            issue=$(gh api "repos/$R/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" \
+              --jq '[.[] | select(.title == "上线通知" and .pull_request == null) | .number][0] // ""')
+            if [ -z "$issue" ]; then
+              issue=$(gh api "repos/$R/issues" -f title="上线通知" \
+                -f body="每次部署、回滚、恢复数据库、同步密钥的结果都记在这里（没有对应 PR 时）。由 .github/workflows/deploy-notify.yml 自动维护，别关掉。" \
+                --jq .number)
+            fi
+            body=$(body_for "")
+            gh api "repos/$R/issues/$issue/comments" -f body="$body" >/dev/null
+          fi
+          {
+            echo "### Told Colin"
+            echo "$head"
+            if [ -n "$list" ]; then echo "$list"; fi
+          } >> "$GITHUB_STEP_SUMMARY"

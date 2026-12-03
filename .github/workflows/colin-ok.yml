@@ -1,0 +1,94 @@
+name: Merge on colin-ok
+# Colin's go-ahead: when Colin adds the colin-ok label to a pull request into main, this checks the PR at exactly that
+# commit, squash-merges it and starts the Pages deploy (static.yml → colinbadminton.com). Nothing else to do.
+#
+# Why a workflow and not GitHub auto-merge: auto-merge needs branch protection, which private repos on GitHub Free
+# don't have. Why it starts Deploy itself: a merge made with the workflow token doesn't fire `push` workflows, so
+# static.yml's own `on: push` would never see this merge.
+#
+# pull_request_target: the workflow and its guards always come from main, so a PR can't loosen them for itself.
+# The PR's own code runs only in the read-only `check` job; the job that can merge never runs PR code.
+#
+# Guards: only the label colin-ok, only when Colin adds it, only PRs from this repository (never a fork) into main,
+# never a draft. The merge is pinned to the commit Colin labelled; the Sensitive paths gate already removes colin-ok
+# when new commits arrive, so a later push needs a new go-ahead.
+on:
+  pull_request_target:
+    types: [labeled]
+
+permissions: {}
+
+concurrency:
+  group: colin-ok-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: >-
+      github.event.label.name == 'colin-ok' &&
+      github.event.sender.login == 'Universesboy' &&
+      github.event.pull_request.base.ref == 'main' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      # No npm cache here: this job runs the PR's code in main's cache scope, so it must not be able to write a
+      # cache entry that the Pages deploy would restore later.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: CI=false npm run build
+
+  merge:
+    needs: check
+    if: always() && needs.check.result != 'skipped'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write       # merge
+      pull-requests: write  # merge, comment
+      issues: write         # comment
+      actions: write        # start Deploy
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+      TITLE: ${{ github.event.pull_request.title }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Squash-merge the commit Colin approved
+        id: merge
+        if: needs.check.result == 'success'
+        run: |
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/merge" \
+            -f merge_method=squash -f sha="$SHA" -f commit_title="$TITLE (#$PR)" >/dev/null
+          echo "### Merged #$PR (\`${SHA::7}\`) on colin-ok" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Start Deploy
+        id: deploy
+        if: steps.merge.outcome == 'success'
+        run: |
+          gh workflow run static.yml --repo "$GITHUB_REPOSITORY" --ref main
+          echo "Deploy started: Actions → Deploy" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Say so on the PR
+        # A run cancelled by a newer colin-ok stays quiet; the newer run reports.
+        if: ${{ !cancelled() }}
+        env:
+          MERGED: ${{ steps.merge.outcome }}
+          DEPLOYED: ${{ steps.deploy.outcome }}
+        run: |
+          if [ "$MERGED" = "success" ] && [ "$DEPLOYED" = "success" ]; then
+            body="已按 colin-ok 合并，并开始部署（Actions → Deploy）。运行记录：$RUN"
+          elif [ "$MERGED" = "success" ]; then
+            body="已按 colin-ok 合并，但部署没有启动，线上还是旧版本。到 Actions → Deploy 点 Run workflow 就能部署。运行记录：$RUN"
+          else
+            body="colin-ok 已收到，但没有合并（检查没通过或合并失败），线上没变。看这里：$RUN 。修好后重新加一次 colin-ok。"
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" >/dev/null || echo "::warning::Could not comment on the PR"

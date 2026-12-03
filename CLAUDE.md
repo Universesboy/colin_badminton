@@ -19,7 +19,7 @@ PR 描述用 `.github/pull_request_template.md`，「审查记录」里那一行
 
 PR 合并不等于上线（经验库 EXP-0051）。你开的 PR 由你跟到上线：
 1. 开 PR 后订阅它的动态；CI 失败、冲突自己修；带 needs-colin 的告诉 Colin 在等他做什么。
-2. 合并后 30 分钟内确认上线：运行 `python ../experience-hub/tools/ship_watch.py --repo colin_badminton --no-branches`（没有 `../experience-hub` 就先 clone），要看到一次成功的部署 run 包含合并提交。合并到 main 会自动跑「Deploy static content to Pages」，等它跑完。
+2. 合并后 30 分钟内确认上线：运行 `python ../experience-hub/tools/ship_watch.py --repo colin_badminton --no-branches`（没有 `../experience-hub` 就先 clone），要看到一次成功的部署 run 包含合并提交。合并到 main（含 colin-ok 自动合并）会自动跑 Pages 部署（Actions 里叫「Deploy」，文件 static.yml），等它跑完。
 3. 部署后打开 https://colinbadminton.com 冒烟；能测的改动实际点一遍。
 4. 在线程里回报一行：「已上线：部署 run 链接 + 提交短号」，或「未上线：卡在哪 + Colin 要做的一步（附链接）」。确认上线之前不说「完成」。
 
@@ -27,4 +27,4 @@ PR 合并不等于上线（经验库 EXP-0051）。你开的 PR 由你跟到上�
 
 ## 敏感改动
 
-改到 `.github/sensitive-paths.txt` 里的路径（域名与部署、用到 API 密钥的脚本和 CI）时，`Sensitive paths` 检查会加 `needs-colin` 标签并失败，等 Colin 本人加 `colin-ok`。Agent 不给 PR 加 `colin-ok`，不合并、也不开 auto-merge 带 `needs-colin` 的 PR；Colin 说「全部合并」时，也要把这类 PR 单独列出来等他点名确认。审查规则见 `REVIEW.md`。
+改到 `.github/sensitive-paths.txt` 里的路径（域名与部署、用到 API 密钥的脚本和 CI）时，`Sensitive paths` 检查会加 `needs-colin` 标签并失败，等 Colin 本人加 `colin-ok`。Colin 加 `colin-ok` 就是同意合并并上线：`Merge on colin-ok` workflow 会在被标记的提交上重跑构建、squash 合并并启动 Pages 部署，部署结果由 `deploy-notify.yml` 在 PR 下 @Colin。Agent 不给 PR 加 `colin-ok`，不合并、也不开 auto-merge 带 `needs-colin` 的 PR；Colin 说「全部合并」时，也要把这类 PR 单独列出来等他点名确认。审查规则见 `REVIEW.md`。
