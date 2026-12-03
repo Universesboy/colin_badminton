@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import PageHeader, { usePageMeta } from '../PageHeader';
 import AnimatedSection from '../AnimatedSection';
 import VideoGallery from '../VideoGallery';
