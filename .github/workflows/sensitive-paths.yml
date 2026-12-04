@@ -14,7 +14,9 @@ permissions:
   issues: write
 
 concurrency:
-  group: sensitive-paths-${{ github.event.pull_request.number }}
+  # One group per kind of event: a colin-ok label (or the gate's own label edits) must never cancel or replace the
+  # run for a push, or colin-ok wouldn't be removed for a commit Colin never saw.
+  group: sensitive-paths-${{ github.event.pull_request.number }}-${{ github.event.action }}
   cancel-in-progress: true
 
 jobs:

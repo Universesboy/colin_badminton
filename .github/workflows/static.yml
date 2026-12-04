@@ -1,5 +1,7 @@
-# Builds the React app and deploys it to GitHub Pages
-name: Deploy static content to Pages
+# Builds the React app and deploys it to GitHub Pages (colinbadminton.com).
+# Every merge into main ships it; Colin adding colin-ok to a PR merges it and starts this workflow (colin-ok.yml).
+# Named "Deploy" so deploy-notify.yml can find the PRs each deploy put live.
+name: Deploy
 
 on:
   # Runs on pushes targeting the default branch
@@ -51,3 +53,19 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  # Tell Colin on his phone whether it went live: a @mention on the PR(s) it shipped (see deploy-notify.yml,
+  # the same file as athlete-performance; copy it as-is).
+  notify:
+    needs: [deploy]
+    if: ${{ !cancelled() }}
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write  # comment on the PR
+      issues: write         # comment on the 上线通知 issue
+    uses: ./.github/workflows/deploy-notify.yml
+    with:
+      result: ${{ needs.deploy.result == 'success' && 'success' || 'failure' }}
+      site: https://colinbadminton.com
+      deploy_workflow: static.yml
