@@ -51,6 +51,14 @@
   border-bottom: 1px solid var(--border);
 }
 
+/* Too short to share (small phone, phone on its side): the title + filters would cover ~half the screen,
+   so the toolbar scrolls with the page there (layout audit 2026-12-06) */
+@media (max-height: 700px) {
+  .highlights-toolbar {
+    position: static;
+  }
+}
+
 .highlights-toolbar .h2 {
   font-size: clamp(1.75rem, 3vw, 2.5rem);
   width: 100%;
