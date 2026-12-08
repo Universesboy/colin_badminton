@@ -6,37 +6,167 @@ name: Merge on colin-ok
 # don't have. Why it starts Deploy itself: a merge made with the workflow token doesn't fire `push` workflows, so
 # static.yml's own `on: push` would never see this merge.
 #
-# pull_request_target: the workflow and its guards always come from main, so a PR can't loosen them for itself.
+# Trigger: it runs when the Sensitive paths check finishes, not on the label itself. Adding colin-ok re-runs that
+# check, and its success is what starts this workflow. (The label used to start it through pull_request_target;
+# since 2026-12-02 GitHub blocks that event in public repositories by default, so the run never started.)
+# A workflow_run workflow always comes from main, so a PR can't loosen the guards for itself.
 # The PR's own code runs only in the read-only `check` job; the job that can merge never runs PR code.
 #
-# Guards: only the label colin-ok, only when Colin adds it, only PRs from this repository (never a fork) into main,
-# never a draft. The merge is pinned to the commit Colin labelled; the Sensitive paths gate already removes colin-ok
-# when new commits arrive, so a later push needs a new go-ahead.
+# Guards (job `find`, all read through the API, nothing is taken from the PR's content): the Sensitive paths run
+# succeeded for a pull_request from this repository (never a fork); the PR is open, into main, not a draft, and
+# still at the commit that run saw; it carries colin-ok, Colin himself added it, and he added it after the last
+# push to the branch, in GitHub itself and not through an app (agents act through the Claude app under Colin's
+# login). So the merge is pinned to the commit Colin labelled. The Sensitive paths gate also removes colin-ok when
+# new commits arrive, so a later push needs a new go-ahead. The go-ahead does not expire: while the label stays on
+# the same commit, a later run of the gate (or a re-run of this workflow) merges it. When colin-ok is on the PR
+# but a guard stops the merge, job `explain` says why on the PR.
 on:
-  pull_request_target:
-    types: [labeled]
+  workflow_run:
+    workflows: ["Sensitive paths"]
+    types: [completed]
 
 permissions: {}
 
 concurrency:
-  group: colin-ok-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
-  cancel-in-progress: true
+  # One at a time per branch; a second run for the same PR finds it merged and stops quietly.
+  group: colin-ok-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
 
 jobs:
-  check:
+  find:
     if: >-
-      github.event.label.name == 'colin-ok' &&
-      github.event.sender.login == 'Universesboy' &&
-      github.event.pull_request.base.ref == 'main' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      !github.event.pull_request.draft
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read        # branch push history
+      pull-requests: read
+      issues: read          # who added the label, and when
+    outputs:
+      pr: ${{ steps.find.outputs.pr }}
+      sha: ${{ steps.find.outputs.sha }}
+      title: ${{ steps.find.outputs.title }}
+      stopped: ${{ steps.find.outputs.stopped }}
+      reason: ${{ steps.find.outputs.reason }}
+    steps:
+      - name: Find the PR Colin approved
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          OWNER: ${{ github.repository_owner }}
+        shell: python3 {0}
+        run: |
+          import json, os, subprocess, sys, time, urllib.parse
+          from datetime import datetime
+
+          repo, branch, sha = os.environ["GITHUB_REPOSITORY"], os.environ["BRANCH"], os.environ["SHA"]
+
+          labelled = None  # set once the PR is known to carry colin-ok: from then on a stop is explained on the PR
+
+          def api(path):
+              for attempt in range(3):
+                  r = subprocess.run(["gh", "api", path], capture_output=True, text=True)
+                  if r.returncode == 0:
+                      return json.loads(r.stdout)
+                  time.sleep(5 * (attempt + 1))
+              stop("GitHub API 读取失败（" + path.split("?")[0] + "），过几分钟去掉再重新加一次 colin-ok", fail=True)
+
+          def out(**kv):
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+                  for k, v in kv.items():
+                      f.write(k + "=" + " ".join(str(v).split()) + "\n")
+
+          def stop(why, fail=False):
+              print("Nothing to merge: " + why)
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                  f.write("Nothing to merge: " + why + "\n")
+              if labelled:
+                  out(stopped=labelled, reason=why)
+              sys.exit(1 if fail else 0)
+
+          skip = stop
+
+          q = urllib.parse.urlencode({"state": "open", "base": "main", "head": os.environ["OWNER"] + ":" + branch})
+          prs = [p for p in api(f"repos/{repo}/pulls?{q}&per_page=100")
+                 if p["head"]["repo"] and p["head"]["repo"]["full_name"] == repo and p["head"]["ref"] == branch]
+          if len(prs) != 1:
+              skip(f"{len(prs)} open pull requests from {branch} into main")
+          pr = prs[0]
+          n = pr["number"]
+          if pr["draft"]:
+              skip(f"#{n} is a draft")
+          if pr["head"]["sha"] != sha:
+              skip(f"#{n} has moved on from {sha[:7]}")
+          if "colin-ok" not in [l["name"] for l in pr["labels"]]:
+              skip(f"#{n} has no colin-ok label")
+          labelled = n
+
+          # Who added colin-ok last, and when.
+          last, page = None, 1
+          while True:
+              events = api(f"repos/{repo}/issues/{n}/events?per_page=100&page={page}")
+              for e in events:
+                  if e.get("event") == "labeled" and (e.get("label") or {}).get("name") == "colin-ok":
+                      if last is None or e["id"] > last["id"]:
+                          last = e
+              if len(events) < 100:
+                  break
+              page += 1
+          if last is None:
+              skip("查不到是谁加的 colin-ok")
+          who = (last.get("actor") or {}).get("login")
+          if who != "Universesboy":
+              skip(f"colin-ok 是 {who} 加的，不是 Colin")
+          app = (last.get("performed_via_github_app") or {}).get("slug")
+          if app:
+              skip(f"colin-ok 是通过应用 {app} 加的，要 Colin 本人在 GitHub 网页或手机 App 里加")
+
+          # The label must be newer than the last push to the branch, and that push must be the commit checked here.
+          ref = urllib.parse.quote("refs/heads/" + branch, safe="")
+          pushes = api(f"repos/{repo}/activity?ref={ref}&per_page=1")
+          if not pushes:
+              skip("读不到这个分支的推送记录，过几分钟去掉再重新加一次 colin-ok")
+          push = pushes[0]
+          if push["after"] != sha:
+              skip(f"分支最新一次推送不是 {sha[:7]}，过几分钟去掉再重新加一次 colin-ok")
+          t = lambda s: datetime.fromisoformat(s.replace("Z", "+00:00"))
+          if t(last["created_at"]) <= t(push["timestamp"]):
+              skip("colin-ok 不比最后一次推送晚，去掉再重新加一次 colin-ok")
+
+          out(pr=n, sha=sha, title=pr["title"])
+          print(f"#{n} at {sha[:7]}: colin-ok by Colin at {last['created_at']}")
+
+  explain:
+    # colin-ok is on the PR but a guard stopped the merge: say why, so a go-ahead never ends in silence.
+    needs: find
+    if: always() && needs.find.outputs.stopped != ''
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ needs.find.outputs.stopped }}
+      REASON: ${{ needs.find.outputs.reason }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - run: |
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            -f body="colin-ok 已收到，但没有合并，线上没变。原因：$REASON 。运行记录：$RUN" >/dev/null
+
+  check:
+    needs: find
+    if: needs.find.outputs.pr != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ needs.find.outputs.sha }}
           persist-credentials: false
       # No npm cache here: this job runs the PR's code in main's cache scope, so it must not be able to write a
       # cache entry that the Pages deploy would restore later.
@@ -47,8 +177,8 @@ jobs:
       - run: CI=false npm run build
 
   merge:
-    needs: check
-    if: always() && needs.check.result != 'skipped'
+    needs: [find, check]
+    if: always() && needs.find.outputs.pr != '' && needs.check.result != 'skipped'
     runs-on: ubuntu-latest
     permissions:
       contents: write       # merge
@@ -57,9 +187,9 @@ jobs:
       actions: write        # start Deploy
     env:
       GH_TOKEN: ${{ github.token }}
-      PR: ${{ github.event.pull_request.number }}
-      SHA: ${{ github.event.pull_request.head.sha }}
-      TITLE: ${{ github.event.pull_request.title }}
+      PR: ${{ needs.find.outputs.pr }}
+      SHA: ${{ needs.find.outputs.sha }}
+      TITLE: ${{ needs.find.outputs.title }}
       RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Squash-merge the commit Colin approved
@@ -78,7 +208,6 @@ jobs:
           echo "Deploy started: Actions → Deploy" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Say so on the PR
-        # A run cancelled by a newer colin-ok stays quiet; the newer run reports.
         if: ${{ !cancelled() }}
         env:
           MERGED: ${{ steps.merge.outcome }}
@@ -89,6 +218,6 @@ jobs:
           elif [ "$MERGED" = "success" ]; then
             body="已按 colin-ok 合并，但部署没有启动，线上还是旧版本。到 Actions → Deploy 点 Run workflow 就能部署。运行记录：$RUN"
           else
-            body="colin-ok 已收到，但没有合并（检查没通过或合并失败），线上没变。看这里：$RUN 。修好后重新加一次 colin-ok。"
+            body="colin-ok 已收到，但没有合并（检查没通过或合并失败），线上没变。看这里：$RUN 。修好后去掉再重新加一次 colin-ok。"
           fi
           gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" >/dev/null || echo "::warning::Could not comment on the PR"
