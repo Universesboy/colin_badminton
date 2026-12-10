@@ -13,7 +13,7 @@
   },
   "scripts": {
     "start": "vite",
-    "build": "vite build && node scripts/route-pages.js",
+    "build": "node scripts/check-sitemap.mjs && vite build && node scripts/route-pages.js",
     "preview": "vite preview --outDir build",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d build",

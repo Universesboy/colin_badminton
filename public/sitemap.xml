@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- One <loc> per page in src/App.jsx, written exactly like that page's canonical URL.
+     scripts/check-sitemap.mjs fails the build when a page is missing here. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://colinbadminton.com/</loc></url>
+  <url><loc>https://colinbadminton.com/highlights</loc></url>
+  <url><loc>https://colinbadminton.com/training</loc></url>
+  <url><loc>https://colinbadminton.com/achievements</loc></url>
+  <url><loc>https://colinbadminton.com/contact</loc></url>
+</urlset>
