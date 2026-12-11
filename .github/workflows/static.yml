@@ -24,11 +24,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Single deploy job since we're just deploying
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  # Build and deploy are separate jobs (GitHub's official Pages template, actions/starter-workflows pages/*.yml).
+  # Why: with one job, "Re-run failed jobs" builds and uploads a second github-pages artifact into the same run and
+  # deploy-pages then fails with "Multiple artifacts named github-pages ... count is 2" (2026-12-07, 2026-12-10).
+  # Split, a failed deploy re-runs alone and reuses the one artifact the build job uploaded; the API-lag
+  # "No artifacts named github-pages" (actions/deploy-pages#451) also goes away because deploy starts in a new job.
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -50,6 +51,14 @@ jobs:
         with:
           # Upload the React production build (includes CNAME and 404.html from public/)
           path: './build'
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
