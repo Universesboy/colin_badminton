@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Link } from 'react-router';
+import { Link, Navigate, useLocation } from 'react-router';
 import PageHeader from '../PageHeader';
 import Icon from '../Icon';
 
@@ -10,10 +10,24 @@ const pages = [
   { to: '/contact', label: 'Contact' },
 ];
 
+// GitHub Pages also serves the built files themselves (/index.html, and /highlights.html … written by
+// scripts/route-pages.js) with HTTP 200: those are real pages under another name, so they go to the page's
+// own address. An unknown name lands here again without ".html" and shows the 404 page.
+const builtFile = (pathname) => {
+  const m = /^\/([\w-]+)\.html$/.exec(pathname);
+  return m && (m[1] === 'index' ? '/' : `/${m[1]}`);
+};
+
 // Shown for any address that isn't a page. GitHub Pages already answers such addresses with HTTP 404
 // (public/404.html), but the redirect then lands here with 200, so the page also asks search engines
 // not to index it (Google's advice for single-page apps).
 function NotFound() {
+  const { pathname, search, hash } = useLocation();
+  const page = builtFile(pathname);
+  return page ? <Navigate to={page + search + hash} replace /> : <NotFoundPage />;
+}
+
+function NotFoundPage() {
   useEffect(() => {
     const title = document.title;
     document.title = 'Page not found | Colin Badminton';
