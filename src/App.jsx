@@ -11,6 +11,7 @@ const Highlights = lazy(() => import('./components/pages/Highlights'));
 const Training = lazy(() => import('./components/pages/Training'));
 const Achievements = lazy(() => import('./components/pages/Achievements'));
 const Contact = lazy(() => import('./components/pages/Contact'));
+const NotFound = lazy(() => import('./components/pages/NotFound'));
 
 // Start each new page at the top, as a normal site navigation would
 function ScrollToTop() {
@@ -48,7 +49,7 @@ function App() {
             <Route path="/training" element={<Training />} />
             <Route path="/achievements" element={<Achievements />} />
             <Route path="/contact" element={<Contact />} />
-            <Route path="*" element={<Home />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
           </RouteView>
         </Suspense>
