@@ -729,3 +729,12 @@ html.dark-mode .step__n,
 .rail > * {
   scroll-snap-align: start;
 }
+
+/* 404 page: the other pages as a plain list of links */
+.not-found__links {
+  list-style: none;
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
