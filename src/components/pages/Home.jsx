@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useNavigationType } from 'react-router';
 import HeroSection from '../HeroSection';
 import AnimatedSection from '../AnimatedSection';
 import Icon from '../Icon';
@@ -20,13 +20,14 @@ function Home() {
   usePageMeta(null, `Colin Zhou — ${profile.summary} Match highlights, training videos and coaching.`);
   const [active, setActive] = useState(null);
   const { hash, key } = useLocation();
+  const navType = useNavigationType();
 
   // The Apps menu link points at /#apps. `key` changes on every click, so the
   // link still works after the visitor has scrolled away.
   useEffect(() => {
     if (hash !== '#apps') return undefined;
-    // React Router's key for the page the visitor landed on
-    const landed = key === 'default';
+    // POP covers first load, reload, back and forward; a menu click is PUSH or REPLACE
+    const landed = navType === 'POP';
     let stop = false;
     const cancel = () => {
       stop = true;
@@ -47,7 +48,7 @@ function Home() {
       clearTimeout(t);
       userScroll.forEach((e) => window.removeEventListener(e, cancel));
     };
-  }, [hash, key]);
+  }, [hash, key, navType]);
 
   return (
     <>
