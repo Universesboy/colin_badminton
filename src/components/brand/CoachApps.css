@@ -1,0 +1,77 @@
+.apps {
+  list-style: none;
+  display: grid;
+  gap: var(--space-5);
+}
+
+@media (min-width: 840px) {
+  .apps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.app-card {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+  border-radius: var(--radius-xl);
+}
+
+.app-card__art {
+  margin-bottom: var(--space-6);
+}
+
+.app-card__art svg {
+  width: min(100%, 300px);
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.app-art__on {
+  stroke: var(--chalk-lime);
+}
+
+.app-art__off {
+  stroke: var(--border-strong);
+}
+
+.app-art__dot {
+  fill: var(--chalk-lime);
+}
+
+.app-card__name {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.app-card h3 {
+  margin-top: var(--space-1);
+  font-size: clamp(1.625rem, 2.8vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.app-card__points {
+  list-style: none;
+  margin-block: var(--space-5) var(--space-6);
+}
+
+.app-card__points li {
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.app-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  margin-top: auto;
+}
+
+.app-card__status {
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}

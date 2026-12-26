@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router';
 import HeroSection from '../HeroSection';
 import AnimatedSection from '../AnimatedSection';
 import Icon from '../Icon';
@@ -7,6 +7,7 @@ import TiltCard from '../TiltCard';
 import Trajectory from '../brand/Trajectory';
 import RecordBoard from '../brand/RecordBoard';
 import TrainingSystem from '../brand/TrainingSystem';
+import CoachApps from '../brand/CoachApps';
 import { VideoCard, VideoPlayerModal } from '../VideoGallery';
 import { usePageMeta } from '../PageHeader';
 import { careerStats, coaching, gallery, highlightVideos, profile, teaching } from '../../data/site';
@@ -18,6 +19,15 @@ const strip = gallery.filter((g) => ['CCAA National Champion', 'Championship Ban
 function Home() {
   usePageMeta(null, `Colin Zhou — ${profile.summary} Match highlights, training videos and coaching.`);
   const [active, setActive] = useState(null);
+  const { hash, key } = useLocation();
+
+  // The Apps menu link points at /#apps. `key` changes on every click, so the
+  // link still works after the visitor has scrolled away.
+  useEffect(() => {
+    if (hash !== '#apps') return undefined;
+    const t = setTimeout(() => document.getElementById('apps')?.scrollIntoView(), 60);
+    return () => clearTimeout(t);
+  }, [hash, key]);
 
   return (
     <>
@@ -191,6 +201,8 @@ function Home() {
           </ol>
         </div>
       </section>
+
+      <CoachApps />
 
       {/* Podium */}
       <section className="section home-gallery" aria-labelledby="gallery-title">

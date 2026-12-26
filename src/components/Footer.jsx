@@ -4,7 +4,7 @@ import './Footer.css';
 import Icon from './Icon';
 import Logo from './Logo';
 import { CourtLines } from './PageHeader';
-import { contact, socials } from '../data/site';
+import { apps, contact, socials } from '../data/site';
 
 function Footer() {
   return (
@@ -41,6 +41,15 @@ function Footer() {
             <Link to="/achievements">Achievements</Link>
             <Link to="/contact">Contact</Link>
           </nav>
+
+          <div className="footer__col">
+            <h3>Apps for coaches</h3>
+            {apps.map((a) => (
+              <a key={a.id} href={a.link('footer')} target="_blank" rel="noopener">
+                {a.name}
+              </a>
+            ))}
+          </div>
 
           <div className="footer__col">
             <h3>Contact</h3>
