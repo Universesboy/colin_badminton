@@ -25,8 +25,28 @@ function Home() {
   // link still works after the visitor has scrolled away.
   useEffect(() => {
     if (hash !== '#apps') return undefined;
-    const t = setTimeout(() => document.getElementById('apps')?.scrollIntoView(), 60);
-    return () => clearTimeout(t);
+    // React Router's key for the page the visitor landed on
+    const landed = key === 'default';
+    let stop = false;
+    const cancel = () => {
+      stop = true;
+    };
+    const userScroll = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    userScroll.forEach((e) => window.addEventListener(e, cancel, { passive: true }));
+    const go = () => {
+      if (!stop) document.getElementById('apps')?.scrollIntoView(landed ? { behavior: 'instant' } : undefined);
+    };
+    const t = setTimeout(() => {
+      go();
+      // Web fonts re-wrap the headings above, which moves the section
+      if (landed) document.fonts?.ready.then(go);
+      else document.getElementById('apps-title')?.focus({ preventScroll: true });
+    }, 60);
+    return () => {
+      cancel();
+      clearTimeout(t);
+      userScroll.forEach((e) => window.removeEventListener(e, cancel));
+    };
   }, [hash, key]);
 
   return (

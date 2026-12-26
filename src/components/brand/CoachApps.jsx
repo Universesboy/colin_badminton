@@ -52,7 +52,7 @@ function CoachApps() {
         <div className="section-head section-head--split">
           <AnimatedSection>
             <p className="eyebrow">For coaches</p>
-            <h2 id="apps-title" className="h2">
+            <h2 id="apps-title" className="h2" tabIndex="-1">
               Two apps Colin built for <span className="mark">coaches</span>
             </h2>
           </AnimatedSection>
