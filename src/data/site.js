@@ -27,6 +27,41 @@ export const socials = [
   { name: 'X', icon: 'x', href: contact.x },
 ];
 
+// Colin's two apps for coaches. The copy restates what coachchalk.com says about
+// each app; check it against that site before changing a claim. utm_source shows
+// up as its own row in Coachchalk's traffic report.
+const appLink = (path, placement) =>
+  `https://coachchalk.com/${path}?utm_source=colinbadminton&utm_medium=website&utm_content=${placement}`;
+
+export const apps = [
+  {
+    id: 'coachchalk',
+    name: 'Coachchalk',
+    status: 'Free for up to 10 students',
+    title: 'Run the business side',
+    points: [
+      'Works from the Google Calendar you already use',
+      'Package credits, payments and balances, with every change on record',
+      'Close a week of lessons in one screen',
+    ],
+    cta: 'Explore Coachchalk',
+    link: (placement) => appLink('welcome', placement),
+  },
+  {
+    id: 'performance',
+    name: 'Coachchalk Performance',
+    status: 'Early access, by invitation',
+    title: "Show each athlete's progress",
+    points: [
+      'AI marks key moments in match and training videos; you approve what it suggests',
+      'Weaknesses and goals tracked over time, with evidence',
+      'A private link for each athlete to watch, reply and send videos',
+    ],
+    cta: 'Explore Performance',
+    link: (placement) => appLink('performance', placement),
+  },
+];
+
 export const competition = [
   {
     icon: 'trophy',

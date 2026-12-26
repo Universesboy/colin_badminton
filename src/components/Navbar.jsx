@@ -9,6 +9,7 @@ const LINKS = [
   { to: '/highlights', label: 'Highlights' },
   { to: '/training', label: 'Training' },
   { to: '/achievements', label: 'Achievements' },
+  { to: '/#apps', label: 'Apps' },
   { to: '/contact', label: 'Contact' },
 ];
 
@@ -16,7 +17,7 @@ function Navbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { darkMode, toggleDarkMode } = useContext(ThemeContext);
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -25,8 +26,8 @@ function Navbar() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Close the mobile menu on navigation
-  useEffect(() => setOpen(false), [pathname]);
+  // Close the mobile menu on navigation, including to a section of the same page
+  useEffect(() => setOpen(false), [pathname, key]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -50,9 +51,16 @@ function Navbar() {
           <ul>
             {LINKS.map((link, i) => (
               <li key={link.to} style={{ '--i': i }}>
-                <NavLink to={link.to} className="nav__link">
-                  {link.label}
-                </NavLink>
+                {/* A section link is never the current page, so it gets no active state */}
+                {link.to.includes('#') ? (
+                  <Link to={link.to} className="nav__link">
+                    {link.label}
+                  </Link>
+                ) : (
+                  <NavLink to={link.to} className="nav__link">
+                    {link.label}
+                  </NavLink>
+                )}
               </li>
             ))}
           </ul>

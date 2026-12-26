@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigationType } from 'react-router';
 import HeroSection from '../HeroSection';
 import AnimatedSection from '../AnimatedSection';
 import Icon from '../Icon';
@@ -7,6 +7,7 @@ import TiltCard from '../TiltCard';
 import Trajectory from '../brand/Trajectory';
 import RecordBoard from '../brand/RecordBoard';
 import TrainingSystem from '../brand/TrainingSystem';
+import CoachApps from '../brand/CoachApps';
 import { VideoCard, VideoPlayerModal } from '../VideoGallery';
 import { usePageMeta } from '../PageHeader';
 import { careerStats, coaching, gallery, highlightVideos, profile, teaching } from '../../data/site';
@@ -18,6 +19,36 @@ const strip = gallery.filter((g) => ['CCAA National Champion', 'Championship Ban
 function Home() {
   usePageMeta(null, `Colin Zhou — ${profile.summary} Match highlights, training videos and coaching.`);
   const [active, setActive] = useState(null);
+  const { hash, key } = useLocation();
+  const navType = useNavigationType();
+
+  // The Apps menu link points at /#apps. `key` changes on every click, so the
+  // link still works after the visitor has scrolled away.
+  useEffect(() => {
+    if (hash !== '#apps') return undefined;
+    // POP covers first load, reload, back and forward; a menu click is PUSH or REPLACE
+    const landed = navType === 'POP';
+    let stop = false;
+    const cancel = () => {
+      stop = true;
+    };
+    const userScroll = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    userScroll.forEach((e) => window.addEventListener(e, cancel, { passive: true }));
+    const go = () => {
+      if (!stop) document.getElementById('apps')?.scrollIntoView(landed ? { behavior: 'instant' } : undefined);
+    };
+    const t = setTimeout(() => {
+      go();
+      // Web fonts re-wrap the headings above, which moves the section
+      if (landed) document.fonts?.ready.then(go);
+      else document.getElementById('apps-title')?.focus({ preventScroll: true });
+    }, 60);
+    return () => {
+      cancel();
+      clearTimeout(t);
+      userScroll.forEach((e) => window.removeEventListener(e, cancel));
+    };
+  }, [hash, key, navType]);
 
   return (
     <>
@@ -191,6 +222,8 @@ function Home() {
           </ol>
         </div>
       </section>
+
+      <CoachApps />
 
       {/* Podium */}
       <section className="section home-gallery" aria-labelledby="gallery-title">
