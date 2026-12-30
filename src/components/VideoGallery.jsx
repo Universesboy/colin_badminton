@@ -3,6 +3,7 @@ import Icon from './Icon';
 import Modal from './Modal';
 import AnimatedSection from './AnimatedSection';
 import { formatDate, formatDuration, formatViews, statsFor } from './videoStats';
+import { isShort } from './videoFormat.mjs';
 import { topicOf, topics } from '../data/site';
 import './VideoGallery.css';
 
@@ -23,7 +24,7 @@ export function VideoCard({ video, onOpen, size = 'md', showCategory = false, sh
         </span>
         {showCategory && <span className="video-card__tag">{video.category}</span>}
         {topic && <span className="video-card__tag video-card__tag--topic">{topic.label}</span>}
-        {video.orientation === 'portrait' && <span className="video-card__format">Short</span>}
+        {isShort(video.orientation, stats?.duration) && <span className="video-card__format">Short</span>}
         {stats?.duration > 0 && <span className="video-card__duration">{formatDuration(stats.duration)}</span>}
       </button>
       <div className="video-card__meta">
