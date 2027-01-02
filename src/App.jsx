@@ -4,12 +4,14 @@ import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-route
 import './App.css';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import ContactBar from './components/ContactBar';
 
 // Lazy load page components
 const Home = lazy(() => import('./components/pages/Home'));
 const Highlights = lazy(() => import('./components/pages/Highlights'));
 const Training = lazy(() => import('./components/pages/Training'));
 const Achievements = lazy(() => import('./components/pages/Achievements'));
+const PrivateLessons = lazy(() => import('./components/pages/PrivateLessons'));
 const Contact = lazy(() => import('./components/pages/Contact'));
 const NotFound = lazy(() => import('./components/pages/NotFound'));
 
@@ -48,12 +50,15 @@ function App() {
             <Route path="/highlights" element={<Highlights />} />
             <Route path="/training" element={<Training />} />
             <Route path="/achievements" element={<Achievements />} />
+            <Route path="/private-lessons" element={<PrivateLessons lang="en" />} />
+            <Route path="/zh/private-lessons" element={<PrivateLessons lang="zh" />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
           </RouteView>
         </Suspense>
       </main>
+      <ContactBar />
       <Footer />
     </Router>
   );

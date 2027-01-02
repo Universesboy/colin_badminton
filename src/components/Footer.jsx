@@ -19,8 +19,8 @@ function Footer() {
             Train with a <span className="mark">national champion</span>
           </h2>
           <div className="footer__cta-actions">
-            <Link to="/contact" className="btn">
-              Get in touch <Icon name="arrow" />
+            <Link to="/private-lessons" className="btn">
+              Book a lesson <Icon name="arrow" />
             </Link>
             <a href={contact.whatsapp} className="btn btn--ghost" target="_blank" rel="noopener noreferrer">
               <Icon name="whatsapp" /> WhatsApp
@@ -36,6 +36,10 @@ function Footer() {
 
           <nav className="footer__col" aria-label="Footer">
             <h3>Explore</h3>
+            <Link to="/private-lessons">Private lessons</Link>
+            <Link to="/zh/private-lessons" lang="zh-CN">
+              私教课（中文）
+            </Link>
             <Link to="/highlights">Highlights</Link>
             <Link to="/training">Training</Link>
             <Link to="/achievements">Achievements</Link>
@@ -53,7 +57,7 @@ function Footer() {
 
           <div className="footer__col">
             <h3>Contact</h3>
-            <a href={`mailto:${contact.email}`}>{contact.email}</a>
+            <a href={contact.emailHref}>{contact.email}</a>
             <a href={contact.phoneHref}>{contact.phoneDisplay}</a>
             <span>WeChat: {contact.wechatId}</span>
           </div>

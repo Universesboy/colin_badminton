@@ -142,7 +142,7 @@ function Training() {
           <VideoGallery key={`${topic}-${sort}`} videos={list} showTopic />
           <div className="training-cta">
             <p className="lead">Want this method applied to your game?</p>
-            <Link to="/contact" className="btn">
+            <Link to="/private-lessons" className="btn">
               Book a session <Icon name="arrow" />
             </Link>
           </div>

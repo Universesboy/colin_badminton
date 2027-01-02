@@ -69,7 +69,7 @@ function HeroSection() {
             player, now a senior coach in Canada teaching in English and Chinese.
           </p>
           <div className="hero__actions">
-            <Link to="/contact" className="btn">
+            <Link to="/private-lessons" className="btn">
               Train with Colin <Icon name="arrow" />
             </Link>
             <Link to="/highlights" className="btn btn--ghost">

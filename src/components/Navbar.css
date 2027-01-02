@@ -225,3 +225,10 @@
     width: 100%;
   }
 }
+
+/* Six links and the button don't fit side by side here; the Lessons link leads to the same page */
+@media (min-width: 960px) and (max-width: 1099px) {
+  .nav .nav__cta {
+    display: none;
+  }
+}

@@ -6,6 +6,7 @@ import Logo from './Logo';
 import { ThemeContext } from '../context/ThemeContext';
 
 const LINKS = [
+  { to: '/private-lessons', label: 'Lessons' },
   { to: '/highlights', label: 'Highlights' },
   { to: '/training', label: 'Training' },
   { to: '/achievements', label: 'Achievements' },
@@ -64,7 +65,7 @@ function Navbar() {
               </li>
             ))}
           </ul>
-          <Link to="/contact" className="btn nav__menu-cta">
+          <Link to="/private-lessons" className="btn nav__menu-cta">
             Train with Colin <Icon name="arrow" />
           </Link>
         </nav>
@@ -78,7 +79,7 @@ function Navbar() {
           >
             <Icon name={darkMode ? 'sun' : 'moon'} size={20} />
           </button>
-          <Link to="/contact" className="btn nav__cta">
+          <Link to="/private-lessons" className="btn nav__cta">
             Train with Colin
           </Link>
           <button

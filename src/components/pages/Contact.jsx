@@ -1,13 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import PageHeader, { usePageMeta } from '../PageHeader';
 import AnimatedSection from '../AnimatedSection';
+import { Link, useLocation } from 'react-router';
 import Icon from '../Icon';
+import { mailLink } from '../lessonRequest.mjs';
 import { contact, socials } from '../../data/site';
 import './Contact.css';
 
 const methods = [
   { icon: 'whatsapp', label: 'WhatsApp', value: contact.phoneDisplay, href: contact.whatsapp, external: true },
-  { icon: 'mail', label: 'Email', value: contact.email, href: `mailto:${contact.email}` },
+  { icon: 'mail', label: 'Email', value: contact.email, href: contact.emailHref },
   { icon: 'phone', label: 'Phone', value: contact.phoneDisplay, href: contact.phoneHref },
   { icon: 'wechat', label: 'WeChat', value: contact.wechatId },
 ];
@@ -21,8 +23,8 @@ function ContactForm() {
 
   const submit = (e) => {
     e.preventDefault();
-    const body = `${fields.message}\n\n— ${fields.name}${fields.email ? ` (${fields.email})` : ''}`;
-    window.location.href = `mailto:${contact.email}?subject=${encodeURIComponent(fields.subject || 'Badminton coaching enquiry')}&body=${encodeURIComponent(body)}`;
+    const body = `${fields.message}\n\n— ${fields.name}${fields.email ? ` (${fields.email})` : ''}\n\nFound you on your website`;
+    window.location.href = mailLink(contact.email, fields.subject || 'Badminton coaching enquiry', body);
     setSent(true);
   };
 
@@ -60,10 +62,22 @@ function ContactForm() {
 
 function Contact() {
   usePageMeta('Contact', 'Contact badminton coach Colin Zhou by WhatsApp, WeChat, email or phone. Coaching in English and Chinese.');
+  const { hash } = useLocation();
+
+  // The lessons page links to the WeChat QR code
+  useEffect(() => {
+    if (hash !== '#wechat') return undefined;
+    const t = setTimeout(() => document.getElementById('wechat')?.scrollIntoView(), 60);
+    return () => clearTimeout(t);
+  }, [hash]);
 
   return (
     <>
-      <PageHeader eyebrow="Contact" title="Get In Touch" lead="Questions about coaching, training or competition — reach out on whichever app you use." />
+      <PageHeader eyebrow="Contact" title="Get In Touch" lead="Questions about coaching, training or competition — reach out on whichever app you use.">
+        <Link to="/private-lessons" className="btn">
+          Book a lesson <Icon name="arrow" />
+        </Link>
+      </PageHeader>
 
       <section className="section" aria-label="Contact methods">
         <div className="container contact-grid">
@@ -106,7 +120,7 @@ function Contact() {
             </AnimatedSection>
           </div>
 
-          <AnimatedSection className="contact-qr" delay={120}>
+          <AnimatedSection id="wechat" className="contact-qr" delay={120}>
             <img src="/media/wechat-qr.webp" width="664" height="900" alt={`WeChat QR code for ${contact.wechatId}`} loading="lazy" />
             <div>
               <h2 className="h3">Scan to Connect on WeChat</h2>

@@ -4,6 +4,7 @@ import PageHeader from '../PageHeader';
 import Icon from '../Icon';
 
 const pages = [
+  { to: '/private-lessons', label: 'Private lessons' },
   { to: '/highlights', label: 'Career highlights' },
   { to: '/training', label: 'Training & coaching' },
   { to: '/achievements', label: 'Achievements' },
@@ -14,7 +15,7 @@ const pages = [
 // scripts/route-pages.js) with HTTP 200: those are real pages under another name, so they go to the page's
 // own address. An unknown name lands here again without ".html" and shows the 404 page.
 const builtFile = (pathname) => {
-  const m = /^\/([\w-]+)\.html$/.exec(pathname);
+  const m = /^\/([\w/-]+)\.html$/.exec(pathname);
   return m && (m[1] === 'index' ? '/' : `/${m[1]}`);
 };
 
