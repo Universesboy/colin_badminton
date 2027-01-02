@@ -11,11 +11,12 @@
   },
   "scripts": {
     "start": "vite",
-    "build": "node scripts/check-sitemap.mjs && vite build && node scripts/route-pages.js",
+    "build": "node scripts/check-sitemap.mjs && npm test && vite build && node scripts/route-pages.js",
     "preview": "vite preview --outDir build",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d build",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "node --test scripts/*.test.mjs"
   },
   "devDependencies": {
     "@eslint/js": "9.39.4",

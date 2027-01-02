@@ -195,7 +195,8 @@ export const gallery = [
 
 const thumb = (name) => `/media/thumbs/${name}.webp`;
 
-// orientation: 'portrait' videos are YouTube Shorts and play in a 9:16 frame
+// orientation: 'portrait' videos play in a 9:16 frame; only those up to 3 minutes
+// get the "Short" label (see components/videoFormat.mjs)
 export const highlightVideos = [
   {
     id: '1CkIzrksj0A',
