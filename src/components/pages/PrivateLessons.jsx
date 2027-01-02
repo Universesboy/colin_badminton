@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import PageHeader, { usePageMeta } from '../PageHeader';
-import AnimatedSection from '../AnimatedSection';
+import { usePageMeta } from '../PageHeader';
+import LoopVideo from '../LoopVideo';
+import { FormatPicker, ProblemPicker, Proof } from './LessonSections';
 import Icon from '../Icon';
-import { VideoPlayerModal } from '../VideoGallery';
 import { buildLessonMessage, mailLink, whatsappLink } from '../lessonRequest.mjs';
-import { contact, teachingLibrary, topicOf } from '../../data/site';
+import { contact } from '../../data/site';
 import { lessons } from '../../data/lessons.mjs';
 import './PrivateLessons.css';
 
@@ -33,6 +33,11 @@ function ChoiceGroup({ name, group, multiple, value, onChange }) {
               onChange={() => toggle(o.id)}
               // A second press clears a single choice, since every question is optional
               onClick={() => !multiple && value === o.id && onChange('')}
+              onKeyDown={(e) => {
+                if (e.key !== ' ' || multiple || value !== o.id) return;
+                e.preventDefault(); // browsers ignore Space on a selected radio
+                onChange('');
+              }}
             />
             <span>{o.label}</span>
           </label>
@@ -47,37 +52,25 @@ const EMPTY = { player: '', level: '', format: '', focus: [], times: [], name: '
 // Kept in memory only, so answers survive a language switch or a look at the QR code
 let draft = EMPTY;
 
-function LessonPlanner({ form }) {
-  const [answers, setAnswers] = useState(draft);
-  const [copyState, setCopyState] = useState('');
-  const [playing, setPlaying] = useState(null);
+function LessonPlanner({ form, answers, set }) {
+  const [copied, setCopied] = useState({ text: '', state: '' });
   const messageRef = useRef(null);
-
-  useEffect(() => {
-    draft = answers;
-  }, [answers]);
-
-  const set = (key) => (value) => {
-    setAnswers((a) => ({ ...a, [key]: value }));
-    setCopyState('');
-  };
   const field = (key) => ({ name: key, value: answers[key], onChange: (e) => set(key)(e.target.value) });
 
   const text = buildLessonMessage(form, answers);
   const { preview } = form;
 
-  // The newest pick that has a teaching video
-  const video = [...answers.focus].reverse().reduce((found, id) => found || teachingLibrary.find((v) => topicOf(v) === id), null);
-  const videoTopic = video && form.focus.options.find((o) => o.id === topicOf(video)).label;
+  // Only true of the message as it was copied
+  const copyState = copied.text === text ? copied.state : '';
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
-      setCopyState('copied');
+      setCopied({ text, state: 'copied' });
     } catch {
       // Some in-app browsers block the clipboard: select the text instead
       window.getSelection()?.selectAllChildren(messageRef.current);
-      setCopyState('copyFailed');
+      setCopied({ text, state: 'copyFailed' });
     }
   };
 
@@ -88,18 +81,6 @@ function LessonPlanner({ form }) {
         <ChoiceGroup name="level" group={form.level} value={answers.level} onChange={set('level')} />
         <ChoiceGroup name="format" group={form.format} value={answers.format} onChange={set('format')} />
         <ChoiceGroup name="focus" group={form.focus} multiple value={answers.focus} onChange={set('focus')} />
-        {video && (
-          <button type="button" className="planner__video" onClick={() => setPlaying(video)}>
-            <img src={video.poster} alt="" decoding="async" />
-            <span>
-              <small>{form.video.label}</small>
-              <strong>{videoTopic}</strong>
-              <span className="planner__play">
-                <Icon name="play" size={16} /> {form.video.play}
-              </span>
-            </span>
-          </button>
-        )}
         <ChoiceGroup name="times" group={form.times} multiple value={answers.times} onChange={set('times')} />
         <div className="planner__row">
           <label className="field">
@@ -141,16 +122,20 @@ function LessonPlanner({ form }) {
         </p>
         <p className="planner__note">{preview.note}</p>
       </div>
-
-      {playing && <VideoPlayerModal videos={[playing]} active={playing} setActive={setPlaying} />}
     </div>
   );
 }
 
 function PrivateLessons({ lang = 'en' }) {
   const copy = lessons[lang];
-  const { header, facts, form, steps, bring, faq, other } = copy;
+  const { header, facts, problems, formats, proof, form, steps, bring, faq, other } = copy;
   usePageMeta(copy.meta.title, copy.meta.description);
+
+  const [answers, setAnswers] = useState(draft);
+  const set = (key) => (value) => setAnswers((a) => ({ ...a, [key]: value }));
+  useEffect(() => {
+    draft = answers;
+  }, [answers]);
 
   // Screen readers and browser translation follow the document language
   useEffect(() => {
@@ -162,24 +147,24 @@ function PrivateLessons({ lang = 'en' }) {
 
   return (
     <div className={`lessons lessons--${lang}`}>
-      <PageHeader eyebrow={header.eyebrow} title={header.title} lead={header.lead}>
-        <div className="lessons__actions">
-          <a href="#request" className="btn">
-            {header.cta} <Icon name="arrow" />
-          </a>
-          <a
-            href={whatsappLink(contact.phoneDisplay, buildLessonMessage(form, {}))}
-            className="btn btn--ghost"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Icon name="whatsapp" /> WhatsApp
-          </a>
-          <Link to={other.path} className="link-arrow" lang={other.lang} hrefLang={other.lang}>
+      <section className="lesson-hero section--stage" aria-labelledby="lessons-title">
+        <LoopVideo name="court" labels={copy.loop} className="lesson-hero__video" />
+        <div className="container lesson-hero__copy">
+          <h1 id="lessons-title">{header.title}</h1>
+          <p className="lead">{header.lead}</p>
+          <div className="lessons__actions">
+            <a href="#request" className="btn">
+              {header.cta}
+            </a>
+            <a href={whatsappLink(contact.phoneDisplay, buildLessonMessage(form, answers))} className="btn btn--ghost" target="_blank" rel="noopener noreferrer">
+              <Icon name="whatsapp" /> WhatsApp
+            </a>
+          </div>
+          <Link to={other.path} className="lesson-hero__lang" lang={other.lang} hrefLang={other.lang}>
             {other.label}
           </Link>
         </div>
-      </PageHeader>
+      </section>
 
       <section className="lessons__facts" aria-label={facts.title}>
         <dl className="container">
@@ -200,34 +185,58 @@ function PrivateLessons({ lang = 'en' }) {
         </dl>
       </section>
 
+      <section className="section" aria-labelledby="problems-title">
+        <div className="container">
+          <div className="section-head">
+            <h2 id="problems-title" className="h2">
+              {problems.title}
+            </h2>
+            <p className="lead">{problems.lead}</p>
+          </div>
+          <ProblemPicker copy={problems} loopLabels={copy.loop} focus={answers.focus} onFocus={set('focus')} />
+        </div>
+      </section>
+
+      <section className="section section--stage" aria-labelledby="proof-title">
+        <Proof copy={proof} />
+      </section>
+
+      <section className="section section--sunken" aria-labelledby="formats-title">
+        <div className="container">
+          <div className="section-head">
+            <h2 id="formats-title" className="h2">
+              {formats.title}
+            </h2>
+            <p className="lead">{formats.price}</p>
+          </div>
+          <FormatPicker copy={formats} options={form.format.options} value={answers.format} onChange={set('format')} />
+        </div>
+      </section>
+
       <section id="request" className="section" aria-labelledby="request-title">
         <div className="container">
           <div className="section-head">
-            <p className="eyebrow">{form.eyebrow}</p>
             <h2 id="request-title" className="h2">
               {form.title}
             </h2>
             <p className="lead">{form.lead}</p>
           </div>
-          <LessonPlanner form={form} />
+          <LessonPlanner form={form} answers={answers} set={set} />
         </div>
       </section>
 
-      <section className="section section--sunken" aria-labelledby="steps-title">
+      <section className="section section--brand" aria-labelledby="steps-title">
         <div className="container">
-          <AnimatedSection className="section-head">
-            <p className="eyebrow">{steps.eyebrow}</p>
-            <h2 id="steps-title" className="h2">
-              {steps.title}
-            </h2>
-          </AnimatedSection>
-          <ol className="grid grid--4 lessons__steps">
+          <h2 id="steps-title" className="h2">
+            {steps.title}
+          </h2>
+          <ol className="lessons__steps">
             {steps.items.map((s, i) => (
-              <AnimatedSection as="li" key={s.title} className="step" delay={i * 90}>
-                <span className="step__n">{i + 1}</span>
+              <li key={s.title}>
+                <span aria-hidden="true">{i + 1}</span>
                 <h3>{s.title}</h3>
                 <p>{s.text}</p>
-              </AnimatedSection>
+              </li>
             ))}
           </ol>
         </div>
@@ -236,7 +245,6 @@ function PrivateLessons({ lang = 'en' }) {
       <section className="section" aria-labelledby="faq-title">
         <div className="container lessons__info">
           <div>
-            <p className="eyebrow">{faq.eyebrow}</p>
             <h2 id="faq-title" className="h2">
               {faq.title}
             </h2>
@@ -252,7 +260,6 @@ function PrivateLessons({ lang = 'en' }) {
             </div>
           </div>
           <div>
-            <p className="eyebrow">{bring.eyebrow}</p>
             <h2 className="h3 lessons__bring-title">{bring.title}</h2>
             <ul className="lessons__bring">
               {bring.items.map((b) => (
