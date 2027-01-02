@@ -1,3 +1,5 @@
+import { mailLink, whatsappLink } from '../components/lessonRequest.mjs';
+
 // Single source for the site's content. Every fact here comes from the
 // original pages; edit it here and every page picks it up.
 
@@ -9,11 +11,17 @@ export const profile = {
     "2023 CCAA Men's Singles National Champion, former Sichuan Provincial Team player and senior badminton coach.",
 };
 
+// Opens every chat and email from the site, so Colin can count who came from it (docs/GOALS.md)
+const fromWebsite = 'Hi Colin, I found you on your website. ';
+const phone = '+1 647 655 6636';
+const email = 'zhoukeyu123456@gmail.com';
+
 export const contact = {
-  phoneDisplay: '+1 647 655 6636',
+  phoneDisplay: phone,
   phoneHref: 'tel:+16476556636',
-  email: 'zhoukeyu123456@gmail.com',
-  whatsapp: 'https://wa.me/16476556636',
+  email,
+  emailHref: mailLink(email, 'Badminton coaching enquiry', fromWebsite),
+  whatsapp: whatsappLink(phone, fromWebsite),
   wechatId: 'ColinZhouzky',
   instagram: 'https://www.instagram.com/zhou.keyu.5',
   youtube: 'https://www.youtube.com/@zhoukeyu9105',

@@ -1,0 +1,35 @@
+.contact-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: var(--z-sticky);
+  display: none;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--gutter) calc(var(--space-3) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--stage-line);
+  visibility: hidden;
+  transform: translateY(100%);
+  transition: transform var(--dur-base) var(--ease-out), visibility var(--dur-base);
+}
+
+.contact-bar.is-visible {
+  visibility: visible;
+  transform: none;
+}
+
+@media (max-width: 959px) {
+  .contact-bar {
+    display: grid;
+  }
+
+  /* Room for the bar below the last line of the footer */
+  .contact-bar ~ .footer {
+    padding-bottom: calc(var(--space-6) + 73px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-bar {
+    transition: none;
+  }
+}

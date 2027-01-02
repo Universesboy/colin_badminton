@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import './Navbar.css';
+import BookLink from './BookLink';
 import Icon from './Icon';
 import Logo from './Logo';
 import { ThemeContext } from '../context/ThemeContext';
 
 const LINKS = [
+  { to: '/private-lessons', label: 'Lessons' },
   { to: '/highlights', label: 'Highlights' },
   { to: '/training', label: 'Training' },
   { to: '/achievements', label: 'Achievements' },
@@ -64,9 +66,9 @@ function Navbar() {
               </li>
             ))}
           </ul>
-          <Link to="/contact" className="btn nav__menu-cta">
+          <BookLink className="btn nav__menu-cta" onClick={() => setOpen(false)}>
             Train with Colin <Icon name="arrow" />
-          </Link>
+          </BookLink>
         </nav>
 
         <div className="nav__actions">
@@ -78,9 +80,7 @@ function Navbar() {
           >
             <Icon name={darkMode ? 'sun' : 'moon'} size={20} />
           </button>
-          <Link to="/contact" className="btn nav__cta">
-            Train with Colin
-          </Link>
+          <BookLink className="btn nav__cta">Train with Colin</BookLink>
           <button
             type="button"
             className="nav__icon-btn nav__toggle"

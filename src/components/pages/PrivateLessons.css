@@ -1,0 +1,684 @@
+/* Chinese headings: the tight Latin tracking and line height make characters collide */
+.lessons--zh h1,
+.lessons--zh h2,
+.lessons--zh h3 {
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+/* Hero: footage of Colin training, with the copy on the empty side of the court */
+.lesson-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-items: end;
+  min-height: min(92svh, 760px);
+  padding-top: calc(var(--nav-height) + 46svh);
+  padding-bottom: var(--space-6);
+}
+
+.lesson-hero__video {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--nav-height) + 52svh);
+}
+
+/* Scrims keep the nav and the copy readable over any frame */
+.lesson-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(11, 20, 16, 0.8) 0, rgba(11, 20, 16, 0) 130px),
+    linear-gradient(180deg, rgba(11, 20, 16, 0) calc(var(--nav-height) + 30svh), var(--stage-bg) calc(var(--nav-height) + 51svh));
+}
+
+.lesson-hero .loop__toggle {
+  z-index: 2;
+  bottom: auto;
+  top: calc(var(--nav-height) + var(--space-3));
+}
+
+.lesson-hero__copy {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+
+.lesson-hero h1 {
+  font-size: clamp(2.5rem, 6.4vw, 5.25rem);
+  max-width: 10ch;
+}
+
+.lessons--zh .lesson-hero h1 {
+  max-width: none;
+}
+
+.lesson-hero .lead {
+  max-width: 44ch;
+  color: var(--stage-text);
+}
+
+.lesson-hero__lang {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (min-width: 960px) {
+  .lesson-hero {
+    align-items: center;
+    min-height: min(86svh, 780px);
+    padding-top: calc(var(--nav-height) + var(--space-6));
+  }
+
+  .lesson-hero__video {
+    inset: 0 0 0 auto;
+    width: 72%;
+    height: 100%;
+  }
+
+  .lesson-hero::before {
+    background: linear-gradient(180deg, rgba(11, 20, 16, 0.8) 0, rgba(11, 20, 16, 0) 150px),
+      linear-gradient(90deg, var(--stage-bg) 28%, rgba(11, 20, 16, 0.55) 48%, rgba(11, 20, 16, 0) 70%);
+  }
+
+  .lesson-hero .loop__toggle {
+    top: auto;
+    bottom: var(--space-5);
+    right: var(--space-5);
+  }
+}
+
+.lessons h1,
+.lessons h2 {
+  text-wrap: balance;
+}
+
+.lessons .section-head {
+  margin-bottom: clamp(2rem, 5vw, 4rem);
+}
+
+.lessons__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+
+/* At a glance */
+.lessons__facts {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.lessons__facts dl {
+  display: grid;
+  gap: var(--space-5);
+  padding-block: var(--space-6);
+}
+
+.lessons__facts dt {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.lessons__facts dd {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  font-size: 0.9375rem;
+}
+
+.lessons__facts dd strong {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+.lessons__facts dd span {
+  color: var(--text-muted);
+}
+
+.lessons__facts dd a,
+.lessons__faq a,
+.planner__wechat a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 600;
+}
+
+@media (min-width: 760px) {
+  .lessons__facts dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Planner */
+.planner {
+  display: grid;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.planner__form {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.choice {
+  border: 0;
+  min-width: 0;
+}
+
+.choice legend {
+  font-weight: 600;
+  margin-bottom: var(--space-3);
+}
+
+.choice__hint {
+  font-weight: 400;
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+  margin-left: var(--space-2);
+}
+
+.choice__chip {
+  position: relative;
+  cursor: pointer;
+}
+
+.choice__chip input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice__chip span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.choice__chip:hover span {
+  border-color: var(--text);
+}
+
+.choice__chip input:checked + span {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+
+.choice__chip input:focus-visible + span {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.planner__row {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.planner .field textarea {
+  min-height: 96px;
+}
+
+.planner__preview {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-xl);
+  min-width: 0;
+}
+
+.planner__message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: #fff;
+  color: var(--chalk-ink);
+  font-size: 0.9375rem;
+}
+
+.planner__send {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.planner__status {
+  color: var(--chalk-lime);
+  font-weight: 600;
+}
+
+.planner__note {
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
+@media (min-width: 640px) {
+  .planner__row {
+    grid-template-columns: 2fr 1fr;
+  }
+}
+
+@media (min-width: 960px) {
+  .planner {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    gap: var(--space-8);
+  }
+}
+
+/* A long message is taller than a short window, so only follow the scroll when it fits */
+@media (min-width: 960px) and (min-height: 860px) {
+  .planner__preview {
+    position: sticky;
+    top: calc(var(--nav-height) + var(--space-4));
+  }
+}
+
+/* "Where do you lose the point?" One open answer; on wide screens it sits beside the list */
+.problems {
+  display: grid;
+}
+
+.problems__quote {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 60px;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border-strong);
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2.3vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-align: left;
+  color: var(--text-muted);
+}
+
+.lessons--zh .problems__quote {
+  letter-spacing: 0;
+}
+
+.problems__quote svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.problems__quote:hover,
+.problems__quote[aria-expanded='true'] {
+  color: var(--text);
+}
+
+.problems__answer {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding-block: var(--space-4) var(--space-6);
+}
+
+.problems__answer[hidden] {
+  display: none;
+}
+
+.problems__answer h3 {
+  font-size: 1.125rem;
+  margin-top: var(--space-2);
+}
+
+.problems__answer p {
+  max-width: 56ch;
+  color: var(--text-muted);
+}
+
+.problems__media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--stage-bg);
+}
+
+.problems__media .loop,
+.problems__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.problems__map {
+  position: absolute;
+  left: var(--space-3);
+  bottom: var(--space-3);
+  width: 76px;
+  padding: 8px;
+  border-radius: var(--radius-md);
+  background: rgba(11, 20, 16, 0.82);
+  fill: none;
+  stroke: rgba(241, 245, 239, 0.75);
+}
+
+.problems__zone {
+  fill: var(--chalk-lime);
+  stroke: none;
+}
+
+.problems__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  margin-top: var(--space-2);
+}
+
+.problems__watch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (min-width: 960px) {
+  .problems {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-rows: repeat(6, minmax(76px, auto)) 1fr;
+    column-gap: var(--space-8);
+  }
+
+  .problems__quote {
+    grid-column: 1;
+  }
+
+  .problems__answer {
+    grid-column: 2;
+    grid-row: 1 / span 7;
+    align-content: start;
+    padding-block: 0;
+  }
+}
+
+/* The coach */
+.proof {
+  display: grid;
+  gap: var(--space-7);
+}
+
+.proof__photos {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.proof__photos img {
+  width: 100%;
+  border-radius: var(--radius-sm);
+}
+
+.proof__photos img:first-child {
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+}
+
+.proof__copy {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--space-5);
+}
+
+.proof ul {
+  display: grid;
+  width: 100%;
+  list-style: none;
+}
+
+.proof li {
+  display: grid;
+  padding-block: var(--space-4);
+  border-top: 1px solid var(--stage-line-strong);
+}
+
+.proof li strong {
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  line-height: 1.3;
+}
+
+.proof li span {
+  color: var(--stage-muted);
+}
+
+@media (min-width: 960px) {
+  .proof {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+
+  /* As tall as the copy beside them */
+  .proof__photos {
+    align-items: stretch;
+  }
+
+  .proof__photos img,
+  .proof__photos img:first-child {
+    height: 100%;
+    aspect-ratio: auto;
+    object-fit: cover;
+    object-position: 50% 30%;
+  }
+}
+
+/* Formats: who stands where on court */
+.formats {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.formats__item {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: center;
+}
+
+.formats__item svg {
+  width: 100%;
+}
+
+.formats__item > svg {
+  border-radius: 4px;
+  background: var(--chalk-forest);
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.6);
+  stroke-width: 1.5;
+}
+
+.formats__item.is-chosen > svg {
+  outline: 4px solid var(--chalk-lime);
+}
+
+.formats__coach {
+  fill: var(--signal);
+  stroke: #fff;
+}
+
+.formats__player {
+  fill: var(--chalk-lime);
+  stroke: none;
+}
+
+.formats__item > div {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.formats__item h3 {
+  font-size: 1.5rem;
+}
+
+.formats__item p {
+  color: var(--text-muted);
+}
+
+.formats__item .btn svg {
+  width: 18px;
+}
+
+.formats__key {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
+.formats__dot {
+  width: 12px;
+  height: 12px;
+  margin-left: var(--space-3);
+  border-radius: 50%;
+  background: var(--chalk-lime);
+  border: 1px solid var(--chalk-forest);
+}
+
+.formats__dot--coach {
+  margin-left: 0;
+  background: var(--signal);
+  border-color: transparent;
+}
+
+@media (min-width: 960px) {
+  .formats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-7);
+  }
+
+  .formats__item {
+    grid-template-columns: none;
+    align-content: start;
+  }
+
+  .formats__item > svg {
+    max-width: 230px;
+  }
+
+  .formats__key {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Steps, questions, what to bring */
+.lessons__steps {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-7);
+  list-style: none;
+}
+
+.lessons__steps li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-content: start;
+  column-gap: var(--space-3);
+}
+
+.lessons__steps span {
+  grid-row: span 2;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--chalk-lime);
+}
+
+.lessons__steps h3 {
+  font-size: 1.1875rem;
+  line-height: 1.3;
+}
+
+.lessons__steps p {
+  color: var(--text-muted);
+}
+
+@media (min-width: 760px) {
+  .lessons__steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-7);
+  }
+}
+
+@media (min-width: 1200px) {
+  .lessons__steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.lessons__info {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.lessons__faq {
+  margin-top: var(--space-6);
+  border-top: 1px solid var(--border-strong);
+}
+
+.lessons__faq details {
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.lessons__faq summary {
+  padding-block: var(--space-4);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lessons__faq p {
+  padding-bottom: var(--space-4);
+  color: var(--text-muted);
+}
+
+.lessons__bring {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  padding-left: 1.2em;
+}
+
+.lessons__bring li::marker {
+  color: var(--accent);
+}
+
+@media (min-width: 960px) {
+  .lessons__info {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  }
+}
