@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router';
 import './Footer.css';
+import BookLink from './BookLink';
 import Icon from './Icon';
 import Logo from './Logo';
 import { CourtLines } from './PageHeader';
@@ -19,9 +20,9 @@ function Footer() {
             Train with a <span className="mark">national champion</span>
           </h2>
           <div className="footer__cta-actions">
-            <Link to="/private-lessons" className="btn">
+            <BookLink className="btn">
               Book a lesson <Icon name="arrow" />
-            </Link>
+            </BookLink>
             <a href={contact.whatsapp} className="btn btn--ghost" target="_blank" rel="noopener noreferrer">
               <Icon name="whatsapp" /> WhatsApp
             </a>

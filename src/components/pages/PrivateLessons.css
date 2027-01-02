@@ -216,10 +216,6 @@
   gap: var(--space-3);
 }
 
-.planner__status:empty {
-  display: none;
-}
-
 .planner__status {
   color: var(--chalk-lime);
   font-weight: 600;
@@ -241,7 +237,10 @@
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
     gap: var(--space-8);
   }
+}
 
+/* A long message is taller than a short window, so only follow the scroll when it fits */
+@media (min-width: 960px) and (min-height: 860px) {
   .planner__preview {
     position: sticky;
     top: calc(var(--nav-height) + var(--space-4));

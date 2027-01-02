@@ -31,6 +31,8 @@ function ChoiceGroup({ name, group, multiple, value, onChange }) {
               value={o.id}
               checked={multiple ? value.includes(o.id) : value === o.id}
               onChange={() => toggle(o.id)}
+              // A second press clears a single choice, since every question is optional
+              onClick={() => !multiple && value === o.id && onChange('')}
             />
             <span>{o.label}</span>
           </label>
@@ -42,11 +44,18 @@ function ChoiceGroup({ name, group, multiple, value, onChange }) {
 
 const EMPTY = { player: '', level: '', format: '', focus: [], times: [], name: '', age: '', notes: '' };
 
+// Kept in memory only, so answers survive a language switch or a look at the QR code
+let draft = EMPTY;
+
 function LessonPlanner({ form }) {
-  const [answers, setAnswers] = useState(EMPTY);
+  const [answers, setAnswers] = useState(draft);
   const [copyState, setCopyState] = useState('');
   const [playing, setPlaying] = useState(null);
   const messageRef = useRef(null);
+
+  useEffect(() => {
+    draft = answers;
+  }, [answers]);
 
   const set = (key) => (value) => {
     setAnswers((a) => ({ ...a, [key]: value }));
@@ -145,10 +154,9 @@ function PrivateLessons({ lang = 'en' }) {
 
   // Screen readers and browser translation follow the document language
   useEffect(() => {
-    const before = document.documentElement.lang;
     document.documentElement.lang = copy.lang;
     return () => {
-      document.documentElement.lang = before;
+      document.documentElement.lang = 'en'; // every other page is in English
     };
   }, [copy.lang]);
 
