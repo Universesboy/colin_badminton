@@ -1,16 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
+import { useReducedMotion } from './useMotionPrefs';
 import './LoopVideo.css';
 
-const wantsStill = () =>
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches || Boolean(navigator.connection?.saveData);
+// Pausing one clip keeps later ones still too, until the visitor presses play again
+let paused = false;
 
 // Short silent clip that loops while it is on screen. Starts as a still image, and stays
 // one until play is pressed, for visitors who ask for reduced motion or less data.
 function LoopVideo({ name, labels, className = '' }) {
   const ref = useRef(null);
-  const [wanted, setWanted] = useState(() => !wantsStill());
+  const reduced = useReducedMotion();
+  const [wanted, setWanted] = useState(() => !paused && !reduced && !navigator.connection?.saveData);
   const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    if (reduced) setWanted(false);
+  }, [reduced]);
 
   useEffect(() => {
     const video = ref.current;
@@ -20,9 +26,9 @@ function LoopVideo({ name, labels, className = '' }) {
     }
     // React doesn't reliably write the muted attribute, and browsers only autoplay muted video
     video.muted = true;
-    const observer = new IntersectionObserver(([entry]) => {
+    const observer = new IntersectionObserver((entries) => {
       // Rejected when the browser blocks autoplay (e.g. iOS Low Power Mode): the still stays
-      if (entry.isIntersecting) video.play().catch(() => {});
+      if (entries[entries.length - 1].isIntersecting) video.play().catch(() => {});
       else video.pause();
     });
     observer.observe(video);
@@ -30,6 +36,7 @@ function LoopVideo({ name, labels, className = '' }) {
   }, [wanted, name]);
 
   const toggle = () => {
+    paused = playing;
     if (playing) setWanted(false);
     else {
       setWanted(true);

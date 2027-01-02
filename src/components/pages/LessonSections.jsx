@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import Icon from '../Icon';
 import LoopVideo from '../LoopVideo';
@@ -37,26 +37,42 @@ function CourtMap({ zone }) {
 export function ProblemPicker({ copy, loopLabels, focus, onFocus }) {
   const [openId, setOpenId] = useState(copy.items[0].id);
   const [playing, setPlaying] = useState(null);
+  const tapped = useRef(null);
+
+  // On phones the previous answer closes above the tapped line, which would push it
+  // off the screen. Put the line back where the finger was.
+  useLayoutEffect(() => {
+    if (!tapped.current) return;
+    const { button, top } = tapped.current;
+    tapped.current = null;
+    window.scrollBy({ top: button.getBoundingClientRect().top - top, behavior: 'instant' });
+  }, [openId]);
+
+  const open = (id) => (e) => {
+    if (id === openId) return;
+    tapped.current = { button: e.currentTarget, top: e.currentTarget.getBoundingClientRect().top };
+    setOpenId(id);
+  };
 
   return (
     <div className="problems">
       {copy.items.map((p) => {
-        const open = p.id === openId;
+        const isOpen = p.id === openId;
         const added = focus.includes(p.id);
         return (
           <React.Fragment key={p.id}>
             <button
               type="button"
               className="problems__quote"
-              aria-expanded={open}
+              aria-expanded={isOpen}
               aria-controls={`problem-${p.id}`}
-              onClick={() => setOpenId(p.id)}
+              onClick={open(p.id)}
             >
               {p.quote}
               {added && <Icon name="check" size={20} title={copy.added} />}
             </button>
-            <div id={`problem-${p.id}`} className="problems__answer" hidden={!open}>
-              {open && (
+            <div id={`problem-${p.id}`} className="problems__answer" hidden={!isOpen}>
+              {isOpen && (
                 <>
                   <div className="problems__media">
                     {p.loop ? (
